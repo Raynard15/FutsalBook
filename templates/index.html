@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutsalBook | {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('main.index') }}">⚽ FutsalBook</a>
+      <span class="tag">Reservasi &amp; Antrian</span>
+    </header>
+    <section class="hero">
+      <p class="eyebrow">SISTEM RESERVASI LAPANGAN FUTSAL</p>
+      <h1>Jadwal main lebih mudah diatur.</h1>
+      <p class="intro">Fondasi aplikasi untuk reservasi lapangan, pengelolaan antrian, dan demonstrasi struktur data.</p>
+      <div class="actions">
+        <a class="button" href="#fondasi">Lihat fondasi proyek</a>
+        <span class="status"><i></i> Aplikasi berjalan</span>
+      </div>
+    </section>
+    <section id="fondasi" class="cards" aria-label="Komponen awal">
+      <article class="card"><span class="number">01</span><h2>Antrian booking</h2><p>Queue FIFO berbasis linked list untuk mengelola booking yang menunggu.</p></article>
+      <article class="card"><span class="number">02</span><h2>Indeks booking</h2><p>BST kustom untuk pencarian berdasarkan kunci dengan hitungan perbandingan.</p></article>
+      <article class="card"><span class="number">03</span><h2>Data persisten</h2><p>SQLite sudah disiapkan sebagai penyimpanan booking pada folder instance.</p></article>
+    </section>
+    <footer>FutsalBook · Fondasi proyek Struktur Data</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
