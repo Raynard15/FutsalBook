@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutsalBook | {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+  <main class="page">
+    <aside class="app-sidebar">
+      <a class="brand sidebar-brand" href="{{ url_for('bookings.index') }}">⚽ <span>FutsalBook</span></a>
+      <p class="sidebar-label">MENU</p>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        {% if session.get('role') == 'owner' %}<a href="{{ url_for('main.index') }}"><span class="nav-icon">▦</span> Lapangan</a>{% endif %}
+        <a href="{{ url_for('bookings.index') }}"><span class="nav-icon">▣</span> Booking</a>
+        <a href="{{ url_for('bookings.monitoring') }}"><span class="nav-icon">◷</span> Monitoring</a>
+        <a class="active" href="{{ url_for('bookings.reports') }}"><span class="nav-icon">▤</span> Laporan</a>
+      </nav>
+      <div class="sidebar-account"><div class="account-avatar">{{ session.get('username', 'U')[0]|upper }}</div><div class="account-details"><strong>{{ session.get('username') }}</strong><span>{{ session.get('role')|capitalize }}</span></div><form method="post" action="{{ url_for('auth.logout') }}"><button type="submit" title="Logout" aria-label="Logout">↪</button></form></div>
+    </aside>
+
+    <section class="page-heading">
+      <div><p class="eyebrow">RINGKASAN OPERASIONAL</p><h1>Laporan Booking</h1><p class="intro">Ringkasan reservasi dan pendapatan berdasarkan periode.</p></div>
+      <a class="button secondary-button" href="{{ url_for('bookings.index') }}">Kembali ke booking</a>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="messages" role="status">{% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <section class="panel report-filter-panel">
+      <form class="report-filter" method="get" action="{{ url_for('bookings.reports') }}">
+        <div class="field"><label for="date_from">Dari tanggal</label><input id="date_from" name="date_from" type="date" value="{{ date_from }}" required></div>
+        <div class="field"><label for="date_to">Sampai tanggal</label><input id="date_to" name="date_to" type="date" value="{{ date_to }}" required></div>
+        <button class="button" type="submit">Tampilkan laporan</button>
+      </form>
+      <p class="report-period">Periode {{ date_from }} sampai {{ date_to }}</p>
+    </section>
+
+    <section class="metrics-grid report-metrics">
+      <article class="metric"><span>Total lapangan terdaftar</span><strong>{{ court_count }}</strong></article>
+      <article class="metric"><span>Total booking dalam periode</span><strong>{{ total_bookings }}</strong></article>
+      <article class="metric"><span>Menunggu / antrian</span><strong>{{ counts.menunggu }}</strong></article>
+      <article class="metric"><span>Dikonfirmasi</span><strong>{{ counts.dikonfirmasi }}</strong></article>
+      <article class="metric"><span>Selesai</span><strong>{{ counts.selesai }}</strong></article>
+      <article class="metric"><span>Dibatalkan</span><strong>{{ counts.dibatalkan }}</strong></article>
+      <article class="metric income"><span>Pendapatan terealisasi</span><strong>Rp {{ "{:,.0f}".format(realized_income).replace(',', '.') }}</strong></article>
+      <article class="metric income"><span>Estimasi booking aktif</span><strong>Rp {{ "{:,.0f}".format(active_estimate).replace(',', '.') }}</strong></article>
+    </section>
+
+    <section class="panel report-list-panel">
+      <div class="list-heading"><div><p class="eyebrow">DETAIL TRANSAKSI</p><h2>Booking periode ini</h2></div><span class="count">Merge Sort · {{ sort_stats.comparisons }} perbandingan</span></div>
+      {% if bookings %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>Kode / penyewa</th><th>Lapangan</th><th>Jadwal</th><th>Durasi</th><th>Total tarif</th><th>Status</th></tr></thead>
+          <tbody>{% for booking in bookings %}<tr>
+            <td><strong>{{ booking.booking_code }}</strong><small>{{ booking.customer_name }}</small></td>
+            <td>{{ booking.court_name }}</td>
+            <td>{{ booking.booking_date }}<small>{{ booking.start_time }}</small></td>
+            <td>{{ booking.duration_hours }} jam</td>
+            <td>Rp {{ "{:,.0f}".format(booking.total_price).replace(',', '.') }}</td>
+            <td><span class="badge {{ booking.status }}">{{ booking.status|capitalize }}</span></td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}
+        <div class="empty-state"><span>📊</span><h3>Tidak ada booking pada periode ini</h3><p>Coba rentang tanggal yang berbeda.</p></div>
+      {% endif %}
+      <p class="algorithm-note">Detail diurutkan dengan Merge Sort O(n log n). Pendapatan terealisasi hanya menjumlahkan booking berstatus selesai; estimasi aktif menjumlahkan booking terkonfirmasi.</p>
+    </section>
+    <footer>FutsalBook · Laporan operasional</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

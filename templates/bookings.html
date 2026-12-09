@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutsalBook | {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+  <main class="page">
+    <aside class="app-sidebar">
+      <a class="brand sidebar-brand" href="{{ url_for('bookings.index') }}">⚽ <span>FutsalBook</span></a>
+      <p class="sidebar-label">MENU</p>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        {% if session.get('role') == 'owner' %}<a href="{{ url_for('main.index') }}"><span class="nav-icon">▦</span> Lapangan</a>{% endif %}
+        <a class="active" href="{{ url_for('bookings.index') }}"><span class="nav-icon">▣</span> Booking</a>
+        <a href="{{ url_for('bookings.monitoring') }}"><span class="nav-icon">◷</span> Monitoring</a>
+        <a href="{{ url_for('bookings.reports') }}"><span class="nav-icon">▤</span> Laporan</a>
+      </nav>
+      <div class="sidebar-account"><div class="account-avatar">{{ session.get('username', 'U')[0]|upper }}</div><div class="account-details"><strong>{{ session.get('username') }}</strong><span>{{ session.get('role')|capitalize }}</span></div><form method="post" action="{{ url_for('auth.logout') }}"><button type="submit" title="Logout" aria-label="Logout">↪</button></form></div>
+    </aside>
+
+    <section class="page-heading">
+      <div><p class="eyebrow">RESERVASI</p><h1>Booking Lapangan</h1><p class="intro">Cari jadwal, buat reservasi, dan lihat estimasi tarif.</p></div>
+      <a class="button secondary-button" href="{{ url_for('bookings.monitoring') }}">Antrian ({{ waiting_count }})</a>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="messages" role="status">{% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <section class="panel booking-form-panel">
+      <div><p class="eyebrow">{{ 'UBAH RESERVASI' if editing_booking else 'RESERVASI BARU' }}</p><h2>{{ 'Edit booking ' ~ editing_booking.booking_code if editing_booking else 'Isi detail booking' }}</h2></div>
+      {% if courts %}
+        <form class="booking-form" method="post" action="{{ url_for('bookings.update', booking_id=editing_booking.id) if editing_booking else url_for('bookings.create') }}">
+          <div class="field"><label for="customer_name">Nama penyewa / tim</label><input id="customer_name" name="customer_name" maxlength="100" required placeholder="Nama tim atau penyewa" value="{{ editing_booking.customer_name if editing_booking else '' }}"></div>
+          <div class="field"><label for="court_id">Lapangan</label><select id="court_id" name="court_id" required>{% for court in courts %}<option value="{{ court.id }}" data-rate="{{ court.hourly_rate }}" {{ 'selected' if editing_booking and editing_booking.court_id == court.id else '' }}>{{ court.name }} · Rp {{ "{:,.0f}".format(court.hourly_rate).replace(',', '.') }}/jam{{ ' (perawatan)' if court.status == 'perawatan' else '' }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="booking_date">Tanggal</label><input id="booking_date" name="booking_date" type="date" min="{{ today }}" value="{{ editing_booking.booking_date if editing_booking else '' }}" required></div>
+          <div class="field"><label for="start_time">Jam mulai</label><input id="start_time" name="start_time" type="time" step="1800" value="{{ editing_booking.start_time if editing_booking else '' }}" required></div>
+          <div class="field"><label for="duration_hours">Durasi (jam)</label><input id="duration_hours" name="duration_hours" type="number" min="1" max="12" value="{{ editing_booking.duration_hours if editing_booking else 1 }}" required></div>
+          <p class="price-estimate">Estimasi tarif: <strong id="estimated_price">—</strong></p>
+          <div class="booking-form-actions"><button class="button booking-submit" type="submit">{{ 'Simpan perubahan' if editing_booking else 'Buat booking' }}</button>{% if editing_booking %}<a class="cancel-link" href="{{ url_for('bookings.index') }}">Batal edit</a>{% endif %}</div>
+        </form>
+      {% else %}
+        <div class="empty-inline">Belum ada lapangan tersedia.{% if session.get('role') == 'owner' %} <a href="{{ url_for('main.index') }}">Kelola data lapangan</a> terlebih dahulu.{% else %} Hubungi Owner untuk menambahkan atau mengaktifkan lapangan.{% endif %}</div>
+      {% endif %}
+    </section>
+
+    <section class="metrics-grid algorithm-metrics" aria-label="Metrik algoritma">
+      <article class="metric"><span>Metode pencarian</span><strong>{{ search_method }}</strong></article>
+      <article class="metric"><span>Perbandingan pencarian</span><strong>{{ search_comparisons }}</strong></article>
+      <article class="metric"><span>Perbandingan bangun BST</span><strong>{{ index_comparisons }}</strong></article>
+      <article class="metric"><span>Perbandingan Merge Sort</span><strong>{{ sort_stats.comparisons }}</strong></article>
+      <article class="metric"><span>Langkah Merge Sort</span><strong>{{ sort_stats.steps }}</strong></article>
+    </section>
+
+    <section class="panel booking-list-panel">
+      <div class="list-heading"><div><p class="eyebrow">DATA RESERVASI</p><h2>Daftar booking</h2></div><span class="count">{{ bookings|length }} hasil</span></div>
+      <form class="filter-form" method="get" action="{{ url_for('bookings.index') }}">
+        <div class="search-box"><label for="q">Cari kode booking atau nama penyewa</label><input id="q" name="q" type="search" value="{{ query }}" placeholder="Contoh: FB-20261209 atau Garuda FC"></div>
+        <div class="field"><label for="sort">Urutkan berdasarkan</label><select id="sort" name="sort"><option value="schedule" {{ 'selected' if sort_by == 'schedule' else '' }}>Tanggal &amp; jam</option><option value="price" {{ 'selected' if sort_by == 'price' else '' }}>Total tarif</option><option value="name" {{ 'selected' if sort_by == 'name' else '' }}>Nama penyewa</option></select></div>
+        <div class="field"><label for="direction">Urutan</label><select id="direction" name="direction"><option value="asc" {{ 'selected' if direction == 'asc' else '' }}>Naik</option><option value="desc" {{ 'selected' if direction == 'desc' else '' }}>Turun</option></select></div>
+        <button class="button filter-button" type="submit">Terapkan</button>
+      </form>
+      {% if bookings %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>Kode / penyewa</th><th>Lapangan</th><th>Jadwal</th><th>Durasi</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>{% for booking in bookings %}<tr>
+            <td><strong>{{ booking.booking_code }}</strong><small>{{ booking.customer_name }}</small></td>
+            <td>{{ booking.court_name }}</td>
+            <td>{{ booking.booking_date }}<small>{{ booking.start_time }}</small></td>
+            <td>{{ booking.duration_hours }} jam</td>
+            <td>Rp {{ "{:,.0f}".format(booking.total_price).replace(',', '.') }}</td>
+            <td><span class="badge {{ booking.status }}">{{ booking.status|capitalize }}</span></td>
+            <td><div class="booking-row-actions">{% if booking.status in ['menunggu', 'dikonfirmasi'] %}<a class="text-link" href="{{ url_for('bookings.index', edit=booking.id, q=query, sort=sort_by, direction=direction) }}">Edit</a>{% if booking.status == 'dikonfirmasi' %}<form method="post" action="{{ url_for('bookings.complete', booking_id=booking.id) }}" onsubmit="return confirm('Tandai booking {{ booking.booking_code }} selesai?')"><button class="complete-link" type="submit">Selesai</button></form>{% endif %}<form method="post" action="{{ url_for('bookings.cancel', booking_id=booking.id) }}" onsubmit="return confirm('Batalkan booking {{ booking.booking_code }}?')"><button class="delete-link" type="submit">Batal</button></form>{% else %}<span class="muted">—</span>{% endif %}</div></td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}
+        <div class="empty-state"><span>📅</span><h3>{{ 'Booking tidak ditemukan' if query else 'Belum ada booking' }}</h3><p>{{ 'Coba kata kunci lain.' if query else 'Gunakan formulir di atas untuk membuat reservasi pertama.' }}</p></div>
+      {% endif %}
+      <p class="algorithm-note">Pencarian kode memakai BST (rata-rata O(log n), terburuk O(n)); pencarian nama memakai Linear Search O(n). Pengurutan dibuat dengan Merge Sort O(n log n).</p>
+    </section>
+    <footer>FutsalBook · Reservasi dan antrian lapangan</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

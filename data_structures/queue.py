@@ -42,6 +42,15 @@ class Queue:
             return None
         return self._front.value
 
+    def to_list(self):
+        """Mengembalikan snapshot isi antrian dari depan ke belakang."""
+        values = []
+        current = self._front
+        while current is not None:
+            values.append(current.value)
+            current = current.next
+        return values
+
     def is_empty(self):
         return self._size == 0
 

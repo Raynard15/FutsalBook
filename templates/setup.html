@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutsalBook | {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-card setup-card">
+    <a class="brand" href="{{ url_for('auth.setup') }}">⚽ FutsalBook</a>
+    <p class="eyebrow">SETUP PERTAMA KALI</p>
+    <h1>Buat akun akses</h1>
+    <p class="auth-intro">Buat satu akun Owner dan satu akun Kasir. Setup ini hanya tersedia sebelum akun pertama disimpan.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="messages" role="status">{% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    <form class="auth-form" method="post" action="{{ url_for('auth.setup') }}">
+      <fieldset><legend>Akun Owner</legend>
+        <label for="owner_username">Username Owner</label>
+        <input id="owner_username" name="owner_username" minlength="3" maxlength="30" autocomplete="username" required>
+        <label for="owner_password">Password Owner</label>
+        <input id="owner_password" name="owner_password" type="password" minlength="8" autocomplete="new-password" required>
+      </fieldset>
+      <fieldset><legend>Akun Kasir</legend>
+        <label for="cashier_username">Username Kasir</label>
+        <input id="cashier_username" name="cashier_username" minlength="3" maxlength="30" autocomplete="off" required>
+        <label for="cashier_password">Password Kasir</label>
+        <input id="cashier_password" name="cashier_password" type="password" minlength="8" autocomplete="new-password" required>
+      </fieldset>
+      <button class="button" type="submit">Simpan akun &amp; lanjut login</button>
+    </form>
+    <p class="auth-footnote">Password disimpan dalam bentuk hash dan tidak disimpan sebagai teks biasa.</p>
+  </main>
+</body>
+</html>

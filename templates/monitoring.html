@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutsalBook | {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+  <main class="page">
+    <aside class="app-sidebar">
+      <a class="brand sidebar-brand" href="{{ url_for('bookings.index') }}">⚽ <span>FutsalBook</span></a>
+      <p class="sidebar-label">MENU</p>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        {% if session.get('role') == 'owner' %}<a href="{{ url_for('main.index') }}"><span class="nav-icon">▦</span> Lapangan</a>{% endif %}
+        <a href="{{ url_for('bookings.index') }}"><span class="nav-icon">▣</span> Booking</a>
+        <a class="active" href="{{ url_for('bookings.monitoring') }}"><span class="nav-icon">◷</span> Monitoring</a>
+        <a href="{{ url_for('bookings.reports') }}"><span class="nav-icon">▤</span> Laporan</a>
+      </nav>
+      <div class="sidebar-account"><div class="account-avatar">{{ session.get('username', 'U')[0]|upper }}</div><div class="account-details"><strong>{{ session.get('username') }}</strong><span>{{ session.get('role')|capitalize }}</span></div><form method="post" action="{{ url_for('auth.logout') }}"><button type="submit" title="Logout" aria-label="Logout">↪</button></form></div>
+    </aside>
+
+    <section class="page-heading">
+      <div><p class="eyebrow">PANEL ADMIN · FIFO QUEUE</p><h1>Monitoring Antrian</h1><p class="intro">Proses pengajuan menunggu secara berurutan dari yang paling awal.</p></div>
+      <a class="button secondary-button" href="{{ url_for('bookings.index') }}">Kembali ke booking</a>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="messages" role="status">{% for category, message in messages %}<p class="message {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <section class="metrics-grid">
+      <article class="metric"><span>Total lapangan</span><strong>{{ stats.court_count }}</strong></article>
+      <article class="metric"><span>Total booking</span><strong>{{ stats.booking_count }}</strong></article>
+      <article class="metric"><span>Dalam antrian</span><strong>{{ queue_items|length }}</strong></article>
+      <article class="metric income"><span>Estimasi pendapatan*</span><strong>Rp {{ "{:,.0f}".format(stats.estimated_income).replace(',', '.') }}</strong></article>
+    </section>
+
+    <section class="panel queue-panel">
+      <div class="list-heading"><div><p class="eyebrow">STRUKTUR DATA QUEUE</p><h2>Antrian booking</h2></div><span class="count">FIFO · {{ queue_items|length }} item</span></div>
+      {% if queue_items %}
+        <div class="queue-controls">
+          <div class="next-booking"><span class="next-label">BERIKUTNYA DIPROSES</span><strong>{{ next_booking.booking_code }}</strong><span>{{ next_booking.customer_name }} · {{ next_booking.court_name }}</span></div>
+          <div class="queue-actions">
+            <form method="post" action="{{ url_for('bookings.approve_next') }}" onsubmit="return confirm('Setujui booking terdepan?')"><button class="button" type="submit">Setujui terdepan</button></form>
+            <form method="post" action="{{ url_for('bookings.reject_next') }}" onsubmit="return confirm('Tolak booking terdepan?')"><button class="button danger-button" type="submit">Tolak terdepan</button></form>
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Posisi FIFO</th><th>Kode / penyewa</th><th>Lapangan</th><th>Jadwal yang diminta</th><th>Durasi</th><th>Estimasi tarif</th></tr></thead>
+          <tbody>{% for booking in queue_items %}<tr>
+            <td><span class="queue-position">{{ loop.index }}</span></td>
+            <td><strong>{{ booking.booking_code }}</strong><small>{{ booking.customer_name }}</small></td>
+            <td>{{ booking.court_name }}</td>
+            <td>{{ booking.booking_date }}<small>{{ booking.start_time }}</small></td>
+            <td>{{ booking.duration_hours }} jam</td>
+            <td>Rp {{ "{:,.0f}".format(booking.total_price).replace(',', '.') }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}
+        <div class="empty-state"><span>✅</span><h3>Antrian kosong</h3><p>Pengajuan yang bentrok dengan jadwal aktif akan muncul di halaman ini.</p></div>
+      {% endif %}
+      <p class="algorithm-note">Queue linked list: enqueue dan dequeue O(1). Antrian dibangun ulang dari SQLite berdasarkan urutan pengajuan agar tetap sinkron setelah aplikasi dimulai ulang.</p>
+    </section>
+    <p class="footnote">* Estimasi menjumlahkan booking berstatus dikonfirmasi dan selesai, berdasarkan tarif lapangan saat ini.</p>
+    <footer>FutsalBook · Monitoring dan laporan</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
