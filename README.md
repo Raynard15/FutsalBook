@@ -38,6 +38,18 @@ instance/              # database lokal (dibuat otomatis, tidak masuk Git)
 
 Database SQLite dan environment virtual lokal dikecualikan dari Git melalui `.gitignore`.
 
+## Skema database awal
+
+- `courts`: nama lapangan, jenis permukaan, tarif per jam, dan status operasional.
+- `bookings`: kode booking, pelanggan, lapangan (`court_id`), tanggal, jam mulai,
+  durasi, dan status (`menunggu`, `dikonfirmasi`, `selesai`, atau `dibatalkan`).
+- Satu lapangan dapat memiliki banyak booking. Lapangan yang sudah dipakai booking
+  tidak dapat dihapus (foreign key `ON DELETE RESTRICT`).
+
+`init_db()` membuat kedua tabel secara otomatis. Jika database masih memakai skema
+starter dengan kolom `field_name`, inisialisasi memindahkan nama lapangan ke tabel
+`courts` dan menghubungkan booking lama melalui `court_id`.
+
 ## Status pengembangan
 
 Ini adalah kerangka awal. CRUD booking, autentikasi Admin/Customer, laporan, dan deployment belum diimplementasikan.
